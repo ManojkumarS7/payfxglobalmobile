@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
 import 'package:payfxglobal/widgets/custom_text_field.dart';
@@ -123,7 +124,22 @@ class _SenderDetailsScreenState extends ConsumerState<SenderDetailsScreen> {
                                 const SizedBox(height: 16),
                                 AppTextField(controller: vm.lastNameController, labelText: 'Last Name', isRequired: true),
                                 const SizedBox(height: 16),
-                                AppTextField(controller: vm.dobController, labelText: 'Date of Birth', isRequired: true, enabled: false, hintText: 'DD-MM-YYYY'),
+                                AppTextField(controller: vm.dobController, labelText: 'Date of Birth', isRequired: true, enabled: true, hintText: 'DD-MM-YYYY'),
+                                if (vm.isManualEntry) ...[
+                                  const SizedBox(height: 16),
+                                  AppTextField(
+                                    controller: vm.aadhaarController,
+                                    labelText: 'Aadhaar Number',
+                                    isRequired: true,
+                                    hintText: 'Enter 12-digit Aadhaar number',
+                                    keyboardType: TextInputType.number,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                      LengthLimitingTextInputFormatter(12),
+                                      AadhaarInputFormatter(),
+                                    ],
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -336,6 +352,7 @@ class _SenderDetailsScreenState extends ConsumerState<SenderDetailsScreen> {
     if (userId == null) return;
 
     final result = await vm.submitSenderDetails(userId: int.parse(userId.toString()));
+    print(result);
     if (result['success'] == true) {
       if (!mounted) return;
       await StepCompletionOverlay.show(context, 4);

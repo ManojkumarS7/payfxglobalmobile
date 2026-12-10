@@ -218,7 +218,14 @@ class _IdentityVerificationScreenState extends ConsumerState<IdentityVerificatio
       AppSnackbar.show(context, 'Verification service unavailable.', success: false);
       return;
     }
-    if (response['status'] == 'VALID') {
+
+    final status = response['status']?.toString();
+    final message = response['message']?.toString() ?? '';
+    final bool manualEntryAllowed = response['manual_entry_allowed'] == true;
+    final bool isSourceDown = manualEntryAllowed ||
+        message.toLowerCase().contains('pan verification unsuccessful. please enter sender details manually');
+
+    if (status == 'VALID') {
       await StepCompletionOverlay.show(context, 3);
       if (!mounted) return;
       final address = response['address'] is Map ? Map<String, dynamic>.from(response['address']) : {};
@@ -244,8 +251,34 @@ class _IdentityVerificationScreenState extends ConsumerState<IdentityVerificatio
           },
         },
       );
+    } else if (isSourceDown) {
+      AppSnackbar.show(context, message.isNotEmpty ? message : 'Please enter your details manually.', success: true);
+      await Future.delayed(const Duration(milliseconds: 800));
+      if (!mounted) return;
+      Navigator.pushNamed(
+        context,
+        '/sender-details',
+        arguments: {
+          'user_id': userId,
+          'email': email,
+          'service': service,
+          'name': '',
+          'dob': '',
+          'aadhaar': '',
+          'aadhaar_linked': false,
+          'pan': response['pan_number'] ?? viewModel.panController.text.trim().toUpperCase(),
+          'address': {
+            'line1': '',
+            'line2': '',
+            'street': '',
+            'city': '',
+            'state': '',
+            'pincode': '',
+          },
+        },
+      );
     } else {
-      AppSnackbar.show(context, response['message'] ?? 'Verification failed', success: false);
+      AppSnackbar.show(context, message.isNotEmpty ? message : 'Verification failed', success: false);
     }
   }
 

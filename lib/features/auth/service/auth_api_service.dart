@@ -113,7 +113,7 @@ class AuthApiService {
     required int userId,
   }) async {
     final headers = await authHeaders();
-    print(headers);
+
     final response = await http.post(
       Uri.parse(ApiConstants.verifyPanUrl2),
       headers: {...headers, 'Content-Type': 'application/json'},
@@ -125,6 +125,7 @@ class AuthApiService {
     if (!response.headers['content-type']!.contains('application/json')) {
       return {'status': 'INVALID', 'message': 'Invalid server response'};
     }
+
     return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
@@ -141,30 +142,41 @@ class AuthApiService {
     required int stateId,
     required int resident180Days,
     required String gender,
+    String? panNumber,
+    String? aadhaarNumber,
   }) async {
     final headers = await authHeaders();
+    final bodyMap = <String, dynamic>{
+      'signin_id': userId,
+      'customer_id': userId,
+      'user_id': userId,
+      'firstname': firstName,
+      'lastname': lastName,
+      'dob': dob,
+      'street': street,
+      'apartment': apartment,
+      'city': city,
+      'province': stateId,
+      'postal': postal,
+      'mobile': mobile,
+      'country': 79,
+      'country_code': 'IN',
+      'payment_option': 'BANK',
+      'resident_180_days': resident180Days,
+      'gender': gender,
+    };
+    if (panNumber != null && panNumber.trim().isNotEmpty) {
+      bodyMap['pan_number'] = panNumber.trim().toUpperCase();
+      bodyMap['pan'] = panNumber.trim().toUpperCase();
+    }
+    if (aadhaarNumber != null && aadhaarNumber.trim().isNotEmpty) {
+      bodyMap['aadhar_number'] = aadhaarNumber.trim();
+    }
+    print('📤 Save sender details payload: $bodyMap');
     final response = await http.post(
       Uri.parse(ApiConstants.saveSenderUrl),
       headers: {...headers, 'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'signin_id': userId,
-        'customer_id': userId,
-        'user_id': userId,
-        'firstname': firstName,
-        'lastname': lastName,
-        'dob': dob,
-        'street': street,
-        'apartment': apartment,
-        'city': city,
-        'province': stateId,
-        'postal': postal,
-        'mobile': mobile,
-        'country': 79,
-        'country_code': 'IN',
-        'payment_option': 'BANK',
-        'resident_180_days': resident180Days,
-        'gender': gender
-      }),
+      body: jsonEncode(bodyMap),
     );
     print(headers);
     return jsonDecode(response.body);

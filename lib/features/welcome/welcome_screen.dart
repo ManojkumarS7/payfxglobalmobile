@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:payfxglobal/utils/app_theme.dart';
 import 'package:payfxglobal/widgets/no_internet_banner.dart';
 import '../../services/app_services.dart';
-import 'package:lottie/lottie.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -12,35 +11,14 @@ class WelcomeScreen extends StatefulWidget {
   State<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
-class _WelcomeScreenState extends State<WelcomeScreen>
-    with SingleTickerProviderStateMixin {
+class _WelcomeScreenState extends State<WelcomeScreen> {
   static const Color _ink = Color(0xFF0B1B3A);
   static const Color _bg = Colors.white;
   static const String _font = 'Satoshi';
 
-  static const String _animationPath = 'assets/animations/global_remittance.json';
-  late final Future<LottieComposition> _compositionFuture;
-  late final AnimationController _lottieController;
+  static const String _welcomeImagePath = 'assets/images/image2.png';
 
-  @override
-  void initState() {
-    super.initState();
-    _lottieController = AnimationController(vsync: this);
-    // Pre-cache composition and start fast playback (2.0x speed) immediately
-    _compositionFuture = AssetLottie(_animationPath).load().then((composition) {
-      if (mounted) {
-        _lottieController.duration = composition.duration * 0.5; // 2.0x playback speed
-        _lottieController.repeat();
-      }
-      return composition;
-    });
-  }
 
-  @override
-  void dispose() {
-    _lottieController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -282,28 +260,14 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     );
   }
 
-  // Responsive Lottie animation with explicit AnimationController for fast (2.0x) playback
   Widget _buildGlobalAnimation(double height) {
     return SizedBox(
-      height: 300,
+      height: 350,
       width: double.infinity,
-      child: FutureBuilder<LottieComposition>(
-        future: _compositionFuture,
-        builder: (context, snapshot) {
-          if (snapshot.hasData) {
-            return Lottie(
-              composition: snapshot.data,
-              controller: _lottieController,
-              fit: BoxFit.contain,
-              alignment: Alignment.center,
-            );
-          }
-          return Lottie.asset(
-            _animationPath,
-            fit: BoxFit.contain,
-            alignment: Alignment.center,
-          );
-        },
+      child: Image.asset(
+        _welcomeImagePath,
+        fit: BoxFit.contain,
+        alignment: Alignment.center,
       ),
     );
   }

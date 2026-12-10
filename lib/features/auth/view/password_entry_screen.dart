@@ -242,7 +242,12 @@ class _PasswordEntryScreenState extends ConsumerState<PasswordEntryScreen> {
       final userId = int.tryParse((result['user_id'] ?? result['data']?['user_id'] ?? '').toString());
       await StepCompletionOverlay.show(context, 2);
       if (!mounted) return;
-      Navigator.pushNamed(context, '/identity-verification', arguments: {'user_id': userId, 'email': email, 'isNewUser': true});
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        '/identity-verification',
+        (route) => false,
+        arguments: {'user_id': userId, 'email': email, 'isNewUser': true},
+      );
     } else if (result['success'] == 'dashboard' || result['status'] == 'dashboard') {
       Navigator.pushNamed(context, '/login');
     } else {

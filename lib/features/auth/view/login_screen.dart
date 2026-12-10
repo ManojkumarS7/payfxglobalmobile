@@ -7,6 +7,7 @@ import 'package:payfxglobal/utils/session_manager.dart' show SessionManager;
 import 'package:payfxglobal/widgets/custom_text_field.dart';
 import 'package:payfxglobal/widgets/custom_loading_indicator.dart';
 import 'package:payfxglobal/widgets/app_snackbar.dart';
+import 'package:payfxglobal/utils/redirection_helper.dart';
 import 'package:payfxglobal/utils/user_storage.dart';
 import 'package:payfxglobal/features/auth/viewmodel/login_view_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -64,7 +65,7 @@ class LoginScreen extends ConsumerStatefulWidget {
         ? Map<String, dynamic>.from(userData['customer'])
         : (userData.containsKey('id') ? Map<String, dynamic>.from(userData) : <String, dynamic>{});
 
-    final stepNo = int.tryParse(customerData['step_no']?.toString() ?? '0') ?? 0;
+    final stepNo = RedirectionHelper.normalizeStepNo(customerData['step_no']);
     final userId = customerData['id'];
     final email = customerData['email'];
 
@@ -92,8 +93,10 @@ class LoginScreen extends ConsumerStatefulWidget {
       Navigator.pushReplacementNamed(context, '/sender-details', arguments: senderArgs);
     } else if (stepNo == 300) {
       Navigator.pushReplacementNamed(context, '/upload-documents', arguments: {'user_id': userId, 'email': email});
-    } else {
+    } else if (stepNo == 400) {
       Navigator.pushNamedAndRemoveUntil(context, '/dashboard', (route) => false, arguments: {'userData': userData});
+    } else {
+      Navigator.pushReplacementNamed(context, '/identity-verification', arguments: {'user_id': userId, 'email': email, 'service': 'money_transfer'});
     }
   }
 }

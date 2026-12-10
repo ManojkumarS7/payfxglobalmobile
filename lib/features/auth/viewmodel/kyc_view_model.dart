@@ -126,6 +126,14 @@ class KycViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setAadhaarBack(File file) {
+    aadhaarBackFile = file;
+    notifyListeners();
+  }
+
+  void setAadharBack(File file) => setAadhaarBack(file);
+
+
   void setPanFront(File file) {
     panFrontFile = file;
     notifyListeners();

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:payfxglobal/utils/redirection_helper.dart';
 import 'package:payfxglobal/utils/user_storage.dart';
 import 'package:payfxglobal/widgets/custom_loading_indicator.dart';
 import '../../../utils/app_theme.dart';
@@ -101,7 +102,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
     final customerData = userData['customer'] is Map
         ? Map<String, dynamic>.from(userData['customer'])
         : (userData.containsKey('id') ? Map<String, dynamic>.from(userData) : <String, dynamic>{});
-    final stepNo = int.tryParse(customerData['step_no']?.toString() ?? '0') ?? 0;
+    final stepNo = RedirectionHelper.normalizeStepNo(customerData['step_no']);
     final userId = customerData['id'];
     final email = customerData['email'];
 
@@ -127,8 +128,10 @@ class _UnlockScreenState extends State<UnlockScreen> {
       Navigator.pushNamedAndRemoveUntil(context, '/sender-details', (route) => false, arguments: senderArgs);
     } else if (stepNo == 300) {
       Navigator.pushNamedAndRemoveUntil(context, '/upload-documents', (route) => false, arguments: {'user_id': userId, 'email': email});
-    } else {
+    } else if (stepNo == 400) {
       Navigator.pushNamedAndRemoveUntil(context, '/dashboard', (route) => false, arguments: {'userData': userData});
+    } else {
+      Navigator.pushNamedAndRemoveUntil(context, '/identity-verification', (route) => false, arguments: {'user_id': userId, 'email': email, 'service': 'money_transfer'});
     }
   }
 

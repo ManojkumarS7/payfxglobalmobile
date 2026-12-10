@@ -47,29 +47,46 @@ class TransactionHistoryViewModel extends ChangeNotifier {
     }).toList();
   }
 
+  String? selectedMonth;
+  String? selectedCategory;
+  String selectedStatus = 'All';
+  String selectedMode = 'All';
+
   List<TransactionItem> get filteredTransactions {
     var filtered = _baseFilteredTransactions;
 
-    if (selectedFilter != 'All') {
-      if (selectedFilter == 'Failed') {
-        filtered = filtered
-            .where(
-              (e) => e.status == 'settled' || e.status == 'failed',
-            )
-            .toList();
-      } else if (selectedFilter == 'Pending') {
-        filtered = filtered
-            .where(
-              (e) => e.status == 'pending' || e.status.contains('pending'),
-            )
-            .toList();
-      } else {
-        filtered = filtered
-            .where(
-              (e) => e.status == selectedFilter.toLowerCase(),
-            )
-            .toList();
+    // Month filter
+    if (selectedMonth != null && selectedMonth!.isNotEmpty && selectedMonth != 'All Months') {
+      final months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      final monthIndex = months.indexOf(selectedMonth!) + 1;
+      if (monthIndex > 0) {
+        filtered = filtered.where((e) => e.createdAt.month == monthIndex).toList();
       }
+    }
+
+    // Category filter
+    if (selectedCategory != null && selectedCategory != 'All Categories') {
+      final cat = selectedCategory!.toLowerCase();
+      filtered = filtered.where((e) => e.paymentMode.toLowerCase().contains(cat)).toList();
+    }
+
+    // Status filter
+    if (selectedStatus != 'All' && selectedStatus != 'All Statuses') {
+      if (selectedStatus == 'Failed') {
+        filtered = filtered.where((e) => e.status == 'settled' || e.status == 'failed').toList();
+      } else if (selectedStatus == 'Pending') {
+        filtered = filtered.where((e) => e.status == 'pending' || e.status.contains('pending')).toList();
+      } else if (selectedStatus == 'Success') {
+        filtered = filtered.where((e) => e.status == 'success' || e.status == 'completed').toList();
+      } else {
+        filtered = filtered.where((e) => e.status == selectedStatus.toLowerCase()).toList();
+      }
+    }
+
+    // Mode filter
+    if (selectedMode != 'All' && selectedMode != 'All Modes') {
+      final m = selectedMode.toLowerCase();
+      filtered = filtered.where((e) => e.paymentMode.toLowerCase().contains(m)).toList();
     }
 
     if (searchQuery.isNotEmpty) {
@@ -161,6 +178,35 @@ class TransactionHistoryViewModel extends ChangeNotifier {
 
   void updateFilter(String value) {
     selectedFilter = value;
+    notifyListeners();
+  }
+
+  void updateMonth(String? month) {
+    selectedMonth = month == 'All Months' ? null : month;
+    notifyListeners();
+  }
+
+  void updateCategory(String? category) {
+    selectedCategory = category == 'All Categories' ? null : category;
+    notifyListeners();
+  }
+
+  void updateStatus(String status) {
+    selectedStatus = status;
+    notifyListeners();
+  }
+
+  void updateMode(String mode) {
+    selectedMode = mode;
+    notifyListeners();
+  }
+
+  void clearAllFilters() {
+    selectedMonth = null;
+    selectedCategory = null;
+    selectedStatus = 'All';
+    selectedMode = 'All';
+    searchQuery = '';
     notifyListeners();
   }
 }

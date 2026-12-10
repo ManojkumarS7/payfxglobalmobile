@@ -275,7 +275,9 @@ class _UploadDocumentsScreenState extends ConsumerState<UploadDocumentsScreen> {
                     child: _buildWhiteCard(
                       child: Column(
                         children: [
-                          _buildFileUploadTile(label: 'Aadhaar (PDF • Max 10MB) *', file: vm.aadhaarFrontFile, onTap: () => _pickImageOrFile(vm.setAadhaarFront)),
+                          _buildFileUploadTile(label: 'Aadhaar Front Page(PDF • Max 10MB) *', file: vm.aadhaarFrontFile, onTap: () => _pickImageOrFile(vm.setAadhaarFront)),
+                          const SizedBox(height: 16),
+                          _buildFileUploadTile(label: 'Aadhaar Back Page(PDF • Max 10MB) *', file: vm.aadhaarBackFile, onTap: () => _pickImageOrFile(vm.setAadhaarBack)),
                           const SizedBox(height: 16),
                           _buildFileUploadTile(label: 'PAN Card Front (PDF/JPG • Max 10MB) *', file: vm.panFrontFile, onTap: () => _pickImageOrFile(vm.setPanFront)),
                         ],

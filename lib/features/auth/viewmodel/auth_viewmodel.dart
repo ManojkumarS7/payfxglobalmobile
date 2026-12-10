@@ -805,8 +805,9 @@ class AuthViewModel extends ChangeNotifier {
           ),
         );
       }
-
+      print(response);
       return response;
+
     } catch (e, stackTrace) {
       debugPrint('❌ Verify PAN exception: $e');
       unawaited(

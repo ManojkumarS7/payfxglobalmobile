@@ -69,27 +69,50 @@ class TransactionDetailViewModel extends ChangeNotifier {
   }
 
   bool get isSuccess {
-    return status == 'success';
+    return status == 'success' || status == 'completed' || status == 'delivered';
   }
 
   bool get isPending {
     return status == 'pending' || status.contains('pending');
   }
 
+  bool get isCancelled {
+    return status == 'cancelled' || status == 'canceled' || isExpired;
+  }
+
+  bool get isRefunded {
+    return status == 'refunded';
+  }
+
   bool get isFailed {
     return status == 'settled' || status == 'failed';
   }
 
+  bool get isVerifying {
+    return isOffline && isPending && existingUtr != null;
+  }
+
+  bool get isProcessing {
+    return status == 'processing' || status == 'sent';
+  }
+
   String get statusLabel {
-    if (isSuccess) return 'Success';
+    if (isSuccess) return 'Completed';
+    if (isRefunded) return 'Refunded';
+    if (isCancelled) return 'Cancelled';
     if (isFailed) return 'Failed';
-    if (isPending) return 'Pending';
+    if (isVerifying) return 'Verifying Payment';
+    if (isProcessing) return 'Processing';
+    if (isPending) return 'Waiting for Payment';
     return 'Processing';
   }
 
   Color get statusColor {
     if (isSuccess) return Colors.green;
     if (isFailed) return Colors.redAccent;
+    if (isRefunded) return Colors.orange;
+    if (isCancelled) return Colors.grey;
+    if (isVerifying || isProcessing) return const Color(0xFF1D4ED8);
     if (isPending) return const Color(0xFFFFC72C);
     return const Color(0xFFEBCA53);
   }

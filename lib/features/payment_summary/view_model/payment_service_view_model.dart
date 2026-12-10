@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import '../service/payment_service_api_service.dart';
 import '../../../services/error_report_service.dart';
+import '../../../utils/api_constants2.dart';
 
 
 class PaymentSummaryViewModel extends ChangeNotifier {
@@ -40,9 +43,32 @@ class PaymentSummaryViewModel extends ChangeNotifier {
   double get totalPayable {
     double base = baseSendAmount;
     if (chargeBearer == 'OUR') {
-      base += 1500.0;
+      base += nostroAmount > 0 ? nostroAmount : 2000.0;
     }
     return base;
+  }
+
+  Future<void> fetchNostroCharges() async {
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConstants.baseUrl}/app/customer/getsettings'),
+      );
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          final dynamic nostro = data['nostro_charges'] ?? data['nostro_charge'];
+          if (nostro != null) {
+            nostroAmount = toDouble(nostro);
+            notifyListeners();
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetching nostro charges: $e');
+    }
+    if (nostroAmount == 0) {
+      nostroAmount = 2000.0;
+    }
   }
 
   Future<bool> submitReview() async {
@@ -264,7 +290,8 @@ class PaymentSummaryViewModel extends ChangeNotifier {
         serviceFee,
       );
 
-      nostroAmount = 0.0;
+      // Fetch dynamic nostro charges from settings API
+      await fetchNostroCharges();
 
       isLoading = false;
       notifyListeners();
@@ -296,6 +323,7 @@ class PaymentSummaryViewModel extends ChangeNotifier {
       ...oldArgs,
       'transaction_id': oldArgs['transaction_id'],
       'nostro_charge': nostroAmount,
+      'nostro_charges': nostroAmount,
       'total_payable': totalPayable,
       'send_amount': totalPayable,
       'charge_bearer': chargeBearer,

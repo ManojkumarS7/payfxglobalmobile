@@ -4,6 +4,15 @@ import 'package:payfxglobal/services/api_service.dart';
 import 'package:payfxglobal/utils/user_storage.dart';
 
 class RedirectionHelper {
+  static int normalizeStepNo(dynamic rawStepNo) {
+    final step = int.tryParse(rawStepNo?.toString() ?? '0') ?? 0;
+    if (step == 1) return 100;
+    if (step == 2 || step == 3 || step == 4) return 200;
+    if (step == 5) return 300;
+    if (step == 6) return 400;
+    return step;
+  }
+
   static Future<void> redirectBasedOnStep(BuildContext context, {Map<String, dynamic>? userData}) async {
     try {
       Map<String, dynamic> data = userData ?? {};
@@ -28,7 +37,7 @@ class RedirectionHelper {
           ? Map<String, dynamic>.from(data['customer'])
           : (data.containsKey('id') ? Map<String, dynamic>.from(data) : <String, dynamic>{});
 
-      final stepNo = int.tryParse(customerData['step_no']?.toString() ?? '0') ?? 0;
+      final stepNo = normalizeStepNo(customerData['step_no']);
       final userId = customerData['id'];
       final email = customerData['email'];
 
@@ -94,12 +103,23 @@ class RedirectionHelper {
           '/upload-documents',
           arguments: {'user_id': userId, 'email': email},
         );
-      } else {
+      } else if (stepNo == 400) {
         Navigator.pushNamedAndRemoveUntil(
           context,
           '/dashboard',
           (route) => false,
           arguments: {'userData': data},
+        );
+      }
+      else {
+        Navigator.pushReplacementNamed(
+          context,
+          '/identity-verification',
+          arguments: {
+            'user_id': userId,
+            'email': email,
+            'service': 'money_transfer',
+          },
         );
       }
     } catch (e) {

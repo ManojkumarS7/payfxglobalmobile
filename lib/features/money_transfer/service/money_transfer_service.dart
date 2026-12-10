@@ -29,6 +29,28 @@ class MoneyTransferService {
     return {};
   }
 
+  Future<Map<String, dynamic>> getCustomerDetail(int userId) async {
+    final headers = await ApiService.authHeaders();
+
+    final response = await http.get(
+      Uri.parse('${ApiConstants.baseUrl}/app/customer/detail/$userId'),
+
+      headers: {
+        ...headers,
+        'Content-Type': 'application/json',
+      },
+
+    );
+
+    print(Uri.parse('${ApiConstants.baseUrl}/app/customer/detail/$userId'));
+
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body);
+    }
+
+    return {};
+  }
+
   Future<bool> checkSenderDetails(int userId) async {
     final result = await ApiService.checkSenderDetails(userId);
     return result['sender_exists'] == true;

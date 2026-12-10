@@ -100,6 +100,8 @@ class MockAuthApiService extends _i1.Mock implements _i2.AuthApiService {
     required int? stateId,
     required int? resident180Days,
     required String? gender,
+    String? panNumber,
+    String? aadhaarNumber,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#saveSenderDetails, [], {
@@ -115,6 +117,8 @@ class MockAuthApiService extends _i1.Mock implements _i2.AuthApiService {
               #stateId: stateId,
               #resident180Days: resident180Days,
               #gender: gender,
+              #panNumber: panNumber,
+              #aadhaarNumber: aadhaarNumber,
             }),
             returnValue: _i3.Future<Map<String, dynamic>>.value(
               <String, dynamic>{},

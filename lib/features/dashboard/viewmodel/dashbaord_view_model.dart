@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:payfxglobal/models/user/user.dart';
 import 'package:payfxglobal/features/dashboard/service/dashboard_api_service.dart';
+import 'package:payfxglobal/features/transaction_history/service/transaction_history_service.dart';
 import '../../../services/error_report_service.dart';
 
 class DashboardViewModel extends ChangeNotifier {
@@ -19,6 +20,58 @@ class DashboardViewModel extends ChangeNotifier {
 
   int? activeTransactionsCount = 0;
   List<dynamic>? recentTransactions = [];
+
+  List<dynamic> get recentOfflineUtrTransactions {
+    final list = recentTransactions ?? [];
+    final now = DateTime.now();
+
+    return list.where((tx) {
+      final map = tx is Map ? Map<String, dynamic>.from(tx) : <String, dynamic>{};
+      
+      final paymentMode = (map['payment_mode'] ?? map['payment_type'] ?? '').toString().toLowerCase();
+      final utr = (map['utr_number'] ?? '').toString();
+      final status = (map['status'] ?? '').toString().toLowerCase();
+
+      final isOffline = paymentMode.contains('offline') || utr.isNotEmpty || status.contains('pending');
+      if (!isOffline) return false;
+
+      final createdAtStr = map['created_at']?.toString() ?? '';
+      final createdAt = DateTime.tryParse(createdAtStr);
+      if (createdAt == null) return false;
+
+      final diff = now.difference(createdAt);
+      return diff.inHours < 48;
+    }).toList();
+  }
+
+  bool get hasPendingUtrSubmission {
+    final list = recentOfflineUtrTransactions;
+    return list.any((tx) {
+      final map = tx is Map ? Map<String, dynamic>.from(tx) : <String, dynamic>{};
+      final utr = (map['utr_number'] ?? '').toString().trim();
+      final status = (map['status'] ?? '').toString().toLowerCase();
+      final mode = (map['payment_mode'] ?? map['payment_type'] ?? '').toString().toLowerCase();
+      
+      return (utr.isEmpty || utr == 'null' || utr == '-') && (status.contains('pending') || mode.contains('offline'));
+    });
+  }
+
+  Map<String, dynamic>? get pendingUtrTransaction {
+    final list = recentOfflineUtrTransactions;
+    try {
+      final found = list.firstWhere((tx) {
+        final map = tx is Map ? Map<String, dynamic>.from(tx) : <String, dynamic>{};
+        final utr = (map['utr_number'] ?? '').toString().trim();
+        final status = (map['status'] ?? '').toString().toLowerCase();
+        final mode = (map['payment_mode'] ?? map['payment_type'] ?? '').toString().toLowerCase();
+        
+        return (utr.isEmpty || utr == 'null' || utr == '-') && (status.contains('pending') || mode.contains('offline'));
+      });
+      return found is Map ? Map<String, dynamic>.from(found) : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<void> initialize(Map<String, dynamic> userData) async {
     try {
@@ -62,19 +115,20 @@ class DashboardViewModel extends ChangeNotifier {
           hasKycDocuments = results[1] as bool;
 
           final dashboardData = results[2] as Map<String, dynamic>;
+          List<dynamic> fetchedList = [];
+          try {
+            final txService = TransactionHistoryApiService();
+            final fetchedTxItems = await txService.fetchTransactions(userId: currentUser.userId);
+            fetchedList = fetchedTxItems.map((e) => e.toJson()).toList();
+          } catch (_) {}
+
           if (dashboardData['success'] == true && dashboardData['data'] != null) {
             final data = dashboardData['data'];
             activeTransactionsCount = int.tryParse(data['active_transactions_count']?.toString() ?? '0') ?? 0;
-            recentTransactions = data['recent_transactions'] as List<dynamic>? ?? [];
-          } else if (dashboardData['success'] == false) {
-             unawaited(
-              ErrorReportService.instance.reportError(
-                error: Exception('Dashboard Data API Error: ${dashboardData['message']}'),
-                stackTrace: StackTrace.current,
-                screen: 'Dashboard',
-                operation: 'get_dashboard_data',
-              ),
-            );
+            final dashRecent = data['recent_transactions'] as List<dynamic>? ?? [];
+            recentTransactions = [...fetchedList, ...dashRecent];
+          } else {
+            recentTransactions = fetchedList;
           }
         } catch (e, stackTrace) {
           debugPrint('KYC/Dashboard check error: $e');

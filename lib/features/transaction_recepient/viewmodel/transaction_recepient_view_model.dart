@@ -19,6 +19,9 @@ class TransactionReceiptViewModel extends ChangeNotifier {
   List<Map<String, dynamic>> reasons = [];
   List<dynamic> recipients = [];
 
+  String activeCategoryFilter = 'All'; // 'All', 'Bank', 'Wise', 'Myself'
+  String activeCurrencyFilter = 'All'; // 'All', 'USD', 'EUR', 'GBP', 'AUD', 'CAD', 'INR'
+
   Map<String, dynamic>? responseData;
 
   double activeTcsRate = kTcsRateEducationMedical;
@@ -88,6 +91,76 @@ class TransactionReceiptViewModel extends ChangeNotifier {
         ),
       );
     }
+  }
+
+  void setCategoryFilter(String category) {
+    activeCategoryFilter = category;
+    notifyListeners();
+  }
+
+  void setCurrencyFilter(String currency) {
+    activeCurrencyFilter = currency;
+    notifyListeners();
+  }
+
+  void addLocalRecipient(Map<String, dynamic> recipient) {
+    recipients.insert(0, recipient);
+    if (recipient['id'] != null) {
+      selectedRecipient = recipient['id'].toString();
+    }
+    notifyListeners();
+  }
+
+  List<dynamic> getFilteredRecipients(String searchQuery) {
+    final query = searchQuery.trim().toLowerCase();
+
+    return recipients.where((r) {
+      final name = (r['name'] ?? '').toString().toLowerCase();
+      final account = (r['account'] ?? r['account_number'] ?? '').toString().toLowerCase();
+      final method = (r['method'] ?? r['type'] ?? '').toString().toLowerCase();
+      final wisetag = (r['wisetag'] ?? r['tag'] ?? r['username'] ?? '').toString().toLowerCase();
+      final email = (r['email'] ?? '').toString().toLowerCase();
+      final phone = (r['mobile'] ?? r['phone'] ?? '').toString().toLowerCase();
+      final iban = (r['iban'] ?? '').toString().toLowerCase();
+      final currency = (r['currency'] ?? '').toString().toUpperCase();
+
+      // 1. Text Search Filter
+      if (query.isNotEmpty) {
+        final matchesQuery = name.contains(query) ||
+            account.contains(query) ||
+            wisetag.contains(query) ||
+            email.contains(query) ||
+            phone.contains(query) ||
+            iban.contains(query) ||
+            currency.toLowerCase().contains(query);
+        if (!matchesQuery) return false;
+      }
+
+      // 2. Category Filter ('All', 'Bank', 'PayFX', 'Myself')
+      if (activeCategoryFilter != 'All') {
+        final targetCategory = activeCategoryFilter.toLowerCase();
+        if (targetCategory == 'bank') {
+          final isBank = method.contains('bank') || iban.isNotEmpty || (account.isNotEmpty && !method.contains('wise') && !method.contains('payfx') && !method.contains('myself'));
+          if (!isBank) return false;
+        } else if (targetCategory == 'payfx' || targetCategory == 'wise') {
+          final isPayFX = method.contains('payfx') || method.contains('wise') || wisetag.isNotEmpty || name.contains('payfx') || name.contains('wise');
+          if (!isPayFX) return false;
+        } else if (targetCategory == 'myself') {
+          final isMyself = method.contains('myself') || method.contains('self') || name.toLowerCase().contains('myself');
+          if (!isMyself) return false;
+        }
+      }
+
+      // 3. Currency Filter ('All', 'USD', 'EUR', 'GBP', 'AUD', 'CAD', 'INR')
+      if (activeCurrencyFilter != 'All') {
+        final targetCurr = activeCurrencyFilter.toUpperCase();
+        if (currency.isNotEmpty && currency != targetCurr) {
+          return false;
+        }
+      }
+
+      return true;
+    }).toList();
   }
 
   void setRouteData(Map<String, dynamic> args) {
@@ -180,7 +253,7 @@ class TransactionReceiptViewModel extends ChangeNotifier {
           recipientId: recipientId,
         );
 
-        print(response);
+        debugPrint('Select recipient response: $response');
         
         final success = response['success'] == true || response['status'] == 'success';
         if (!success) {
@@ -245,7 +318,6 @@ class TransactionReceiptViewModel extends ChangeNotifier {
         return false;
       }
     } catch (e, stackTrace) {
-      print(e);
       debugPrint('Delete recipient error: $e');
       unawaited(
         ErrorReportService.instance.reportError(

@@ -156,11 +156,13 @@ class ApiService {
 
 
   static Future<Map<String, dynamic>> createCashfreeOrder({
+
     required int amount,
     required String name,
     required String phone,
     required String email,
     required String transaction,
+
   }) async {
     final url = Uri.parse("https://www.payfxglobal.com/app/customer/createOrder");
     final headers = await authHeaders();
@@ -345,14 +347,28 @@ class ApiService {
   static Future<Map<String, dynamic>> submitUtr({required int transactionId, required String utrNumber}) async {
     final headers = await authHeaders();
     final url = Uri.parse(ApiConstants.getSubmitUtrUrl);
-    final response = await http.post(
-      url,
-      headers: {...headers, 'Content-Type': 'application/json'},
-      body: jsonEncode({'transaction_id': transactionId, 'utr_number': utrNumber}),
-    );
-    final body = jsonDecode(response.body);
-    if (response.statusCode == 200 && body['success'] == true) return body;
-    throw body['message'] ?? 'Failed to submit UTR';
+    try {
+      final response = await http.post(
+        url,
+        headers: {...headers, 'Content-Type': 'application/json'},
+        body: jsonEncode({'transaction_id': transactionId, 'utr_number': utrNumber}),
+      ).timeout(const Duration(seconds: 45));
+
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['success'] == true) return body;
+
+      final serverMessage = body['message']?.toString() ?? '';
+      if (serverMessage.toLowerCase().contains('curl error') || serverMessage.toLowerCase().contains('timed out')) {
+        throw 'Unable to Submit UTR\n\nThe server is taking longer than expected to process your request. Please try again later.';
+      }
+      throw serverMessage.isNotEmpty ? serverMessage : 'Unable to Submit UTR\n\nThe server is taking longer than expected to process your request. Please try again later.';
+    } catch (e) {
+      final errStr = e.toString().toLowerCase();
+      if (errStr.contains('timeout') || errStr.contains('curl error') || errStr.contains('socket') || errStr.contains('connection')) {
+        throw 'Unable to Submit UTR\n\nThe server is taking longer than expected to process your request. Please try again later.';
+      }
+      rethrow;
+    }
   }
 
   static Future<Map<String, dynamic>> getDashboard() async {
@@ -826,5 +842,13 @@ class ApiService {
     if (!RegExp(r'[0-9]').hasMatch(password)) return 'Password must contain at least 1 number';
     if (!RegExp(r'[@$!%*?&]').hasMatch(password)) return 'Password must contain at least 1 special character (@\$!%*?&)';
     return null;
+  }
+
+  static String handleNetworkError(dynamic e) {
+    final errStr = e.toString().toLowerCase();
+    if (errStr.contains('timeout') || errStr.contains('curl error') || errStr.contains('socket') || errStr.contains('connection') || errStr.contains('network')) {
+      return 'Connection Error\n\nThe server is taking longer than expected to process your request. Please try again later.';
+    }
+    return e.toString().replaceAll('Exception: ', '');
   }
 }

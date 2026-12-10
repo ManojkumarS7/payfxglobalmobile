@@ -395,12 +395,12 @@ class ChoosePaymentMethodViewModel extends ChangeNotifier {
 
           final String type = errorResponse.getType() ?? 'N/A';
 
-          debugPrint('===== CASHFREE ERROR =====');
-          debugPrint('Message: $msg');
-          debugPrint('Code: $code');
-          debugPrint('Type: $type');
-          debugPrint('Order ID: $orderId');
-          debugPrint('==========================');
+          // debugPrint('===== CASHFREE ERROR =====');
+          // debugPrint('Message: $msg');
+          // debugPrint('Code: $code');
+          // debugPrint('Type: $type');
+          // debugPrint('Order ID: $orderId');
+          // debugPrint('==========================');
 
           if (code != 'PAYMENT_CANCELLED') {
             unawaited(

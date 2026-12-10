@@ -5,6 +5,7 @@ import 'package:payfxglobal/models/user/user.dart';
 
 import '../model/currency_model.dart';
 import '../service/money_transfer_service.dart';
+import 'package:payfxglobal/utils/redirection_helper.dart';
 
 class MoneyTransferViewModel extends ChangeNotifier {
   final MoneyTransferService service;
@@ -24,7 +25,7 @@ class MoneyTransferViewModel extends ChangeNotifier {
   bool isPageLoading = true;
   bool isSendAmountValid = false;
 
-  double senderAmount = 5000;
+  double senderAmount = 10000;
   double recipientAmount = 0;
   double exchangeRate = 0;
   double serviceCharge = 0;
@@ -41,7 +42,7 @@ class MoneyTransferViewModel extends ChangeNotifier {
 
   Future<void> initialize(Map<String, dynamic> userData) async {
     senderController.text = formatter.format(senderAmount);
-    isSendAmountValid = senderAmount >= 5000;
+    isSendAmountValid = senderAmount >= 10000;
 
     try {
       Map<String, dynamic> customerJson =
@@ -232,8 +233,11 @@ class MoneyTransferViewModel extends ChangeNotifier {
       }
     }
 
-    isSendAmountValid = senderAmount >= 5000;
-    return true;
+    isSendAmountValid = senderAmount >= 10000;
+    if (!isSendAmountValid && senderAmount > 0) {
+      amountErrorMessage = 'Minimum transfer amount is ₹10,000.';
+    }
+    return isSendAmountValid;
   }
 
   void calculateForward() {
@@ -336,6 +340,26 @@ class MoneyTransferViewModel extends ChangeNotifier {
        throw Exception(amountErrorMessage ?? 'Limit exceeded');
     }
 
+    try {
+      if (currentUser.userId > 0) {
+        final detailRes = await service.getCustomerDetail(currentUser.userId);
+        final customerData = detailRes['data'] is Map
+            ? Map<String, dynamic>.from(detailRes['data'])
+            : (detailRes['customer'] is Map ? Map<String, dynamic>.from(detailRes['customer']) : detailRes);
+
+        final stepNo = RedirectionHelper.normalizeStepNo(customerData['step_no']);
+        if (stepNo != 400) {
+          return {
+            'success': false,
+            'step_no': stepNo,
+            'message': 'KYC verification incomplete. Please complete your verification steps.',
+          };
+        }
+      }
+    } catch (e) {
+      debugPrint('Error checking customer detail step_no: $e');
+    }
+
     isLoading = true;
     notifyListeners();
 
@@ -350,7 +374,6 @@ class MoneyTransferViewModel extends ChangeNotifier {
         gstAmount: gstAmount,
         tcsAmount: tcsAmount,
         senderAmount: senderAmount,
-        // nostroCharge: nostroCharge,
       );
 
       print(response);

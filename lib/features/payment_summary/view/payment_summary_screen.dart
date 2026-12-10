@@ -304,15 +304,21 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
                 const SizedBox(height: 20),
                 _summaryRow('Exchange rate', vm.exchangeRate > 0 ? vm.exchangeRate.toStringAsFixed(4) : '—'),
                 const SizedBox(height: 12),
-                _summaryRow('Service fee', '₹${vm.serviceFee.toStringAsFixed(2)}'),
+                _summaryRow('Service fee', '₹0.00'),
+                const SizedBox(height: 12),
+                _summaryRow('Bank Charge', '₹${(vm.serviceFee > 0 ? vm.serviceFee : 500.0).toStringAsFixed(2)}'),
                 const SizedBox(height: 12),
                 _summaryRow('GST', '₹${vm.gstAmount.toStringAsFixed(2)}'),
                 const SizedBox(height: 12),
                 _summaryRow('TCS', '₹${vm.tcsAmount.toStringAsFixed(2)}'),
+                if (vm.chargeBearer == 'OUR') ...[
+                  const SizedBox(height: 12),
+                  _summaryRow('Nostro charges', '₹${vm.nostroAmount.toStringAsFixed(2)}'),
+                ],
                 const SizedBox(height: 16),
                 RichText(
                   text: const TextSpan(
-                    text: 'Bank Charge ',
+                    text: 'Nostro Charges ',
                     style: TextStyle(fontFamily: _font, fontSize: 13, fontWeight: FontWeight.w800, color: _ink),
                     children: [
                       TextSpan(text: '*', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w900)),
@@ -458,8 +464,6 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
     );
   }
 
-
-
   Widget _currencyContainer(String label, String currency, double amount) {
     final amountText = '$currency ${amount.toStringAsFixed(2)}';
 
@@ -544,7 +548,11 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
       'KWD' :'kwd',
       'CNY' : 'cny',
       'KES' : 'kes',
-      'OMR' : 'omr'
+      'OMR' : 'omr',
+      'LKR' : 'lkr',
+      'QAR' : 'qar',
+      'VND' : 'vnd',
+      'BHD' : 'bhd'
     };
     final code = currencyToCountryCode[currencyCode.toUpperCase()] ?? 'placeholder';
     return 'assets/flags/$code.png';
@@ -584,21 +592,30 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
   Widget _buildStepCard({required String step, required String title, required List<Widget> children}) => Container(
     margin: const EdgeInsets.only(bottom: 20),
     padding: const EdgeInsets.all(22),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28), boxShadow: [BoxShadow(color: _navy.withOpacity(0.05), blurRadius: 14)]),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(28),
+      border: Border.all(color: Colors.grey.shade100, width: 1.5),
+      boxShadow: [BoxShadow(color: _navy.withValues(alpha: 0.05), blurRadius: 18, offset: const Offset(0, 6))],
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
             Container(
-              width: 32,
-              height: 32,
+              width: 36,
+              height: 36,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(color: _accent, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: _accent.withValues(alpha: 0.25),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: _accent.withValues(alpha: 0.6)),
+              ),
               child: Text(step, style: const TextStyle(fontFamily: _font, fontWeight: FontWeight.w900, fontSize: 14, color: _navy)),
             ),
             const SizedBox(width: 12),
-            Text(title, style: const TextStyle(fontFamily: _font, fontWeight: FontWeight.w800, fontSize: 16, color: _ink)),
+            Text(title, style: const TextStyle(fontFamily: _font, fontWeight: FontWeight.w900, fontSize: 17, color: _ink, letterSpacing: -0.3)),
           ],
         ),
         const SizedBox(height: 20),
@@ -608,17 +625,21 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
   );
 
   Widget _infoTile(String l, String v) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
+    padding: const EdgeInsets.only(bottom: 14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l, style: TextStyle(fontFamily: _font, color: Colors.grey.shade500, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+        Text(l.toUpperCase(), style: TextStyle(fontFamily: _font, color: Colors.grey.shade400, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
         const SizedBox(height: 6),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(color: _bg, borderRadius: BorderRadius.circular(16)),
-          child: Text(v, style: const TextStyle(fontFamily: _font, fontSize: 14, fontWeight: FontWeight.w700, color: _ink)),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+          ),
+          child: Text(v, style: const TextStyle(fontFamily: _font, fontSize: 14, fontWeight: FontWeight.w800, color: _ink)),
         ),
       ],
     ),

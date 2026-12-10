@@ -33,6 +33,8 @@ class FakeAuthApiService extends Fake implements AuthApiService {
     required int stateId,
     required int resident180Days,
     required String gender,
+    String? panNumber,
+    String? aadhaarNumber,
   }) async {
     return saveSenderDetailsResponse;
   }

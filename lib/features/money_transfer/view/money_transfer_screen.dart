@@ -1,6 +1,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:async';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:payfxglobal/services/api_service.dart';
@@ -103,34 +104,16 @@ class _MoneyTransferScreenState extends ConsumerState<MoneyTransferScreen> {
                 backgroundColor: _bg,
                 body: Stack(
                   children: [
-                    // Navy backdrop that the amount card overlaps
                     Positioned(
                       top: 0,
                       left: 0,
                       right: 0,
-                      height: 250,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [_navy, Color.lerp(_navy, _ink, 0.45)!],
-                          ),
-                          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
-                        ),
-                        child: Stack(
-                          children: [
-                            Positioned(
-                              right: -40,
-                              top: -30,
-                              child: _softCircle(160, 0.06),
-                            ),
-                            Positioned(
-                              right: 60,
-                              top: 90,
-                              child: _softCircle(70, 0.05),
-                            ),
-                          ],
+                      height: 280,
+                      child: ClipRRect(
+                        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
+                        child: Image.asset(
+                          'assets/images/new_festival.png',
+                          fit: BoxFit.cover,
                         ),
                       ),
                     ),
@@ -139,23 +122,26 @@ class _MoneyTransferScreenState extends ConsumerState<MoneyTransferScreen> {
                         children: [
                           _buildHeader(),
                           Expanded(
-                            child: SingleChildScrollView(
-                              physics: const BouncingScrollPhysics(),
-                              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-                              child: _FadeSlide(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    _buildAmountCard(),
-                                    const SizedBox(height: 16),
-                                    _buildBreakdownCard(),
-                                    const SizedBox(height: 24),
-                                    _buildContinueButton(),
-                                    const SizedBox(height: 18),
-                                    _buildSecureFooterText(),
-                                    const SizedBox(height: 24),
-                                    _buildTrustFooterIcons(),
-                                  ],
+                            child: RefreshIndicator(
+                              onRefresh: () => vm.initialize(widget.userData),
+                              color: _navy,
+                              child: SingleChildScrollView(
+                                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                                padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+                                child: _FadeSlide(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const SizedBox(height: 130),
+                                      _buildAmountCard(),
+                                      const SizedBox(height: 12),
+                                      _buildBreakdownCard(),
+                                      const SizedBox(height: 14),
+                                      _buildContinueButton(),
+                                      const SizedBox(height: 12),
+                                      _buildSecureFooterText(),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -211,11 +197,11 @@ class _MoneyTransferScreenState extends ConsumerState<MoneyTransferScreen> {
                   'Transfer Money',
                   style: TextStyle(fontFamily: _font, fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.5),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  'From India to abroad, in minutes',
-                  style: TextStyle(fontFamily: _font, fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.7)),
-                ),
+                // const SizedBox(height: 2),
+                // Text(
+                //   'From India to abroad, in minutes',
+                //   style: TextStyle(fontFamily: _font, fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.TextColor),
+                // ),
               ],
             ),
           ),
@@ -227,101 +213,103 @@ class _MoneyTransferScreenState extends ConsumerState<MoneyTransferScreen> {
   // ---------------------------------------------------------------------------
   // AMOUNT CARD
   // ---------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // AMOUNT CARD (Frosty Glass & Gold)
+  // ---------------------------------------------------------------------------
   Widget _buildAmountCard() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [BoxShadow(color: _ink.withValues(alpha: 0.12), blurRadius: 28, offset: const Offset(0, 14))],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _fieldLabel('You send'),
-          const SizedBox(height: 10),
-          _amountField(
-            controller: vm.senderController,
-            onChanged: vm.onSenderChanged,
-            leading: _currencyChip(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xEEFFFFFF), Color(0xCCFFFFFF)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: const Color(0xFFFFC72C), width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.white.withValues(alpha: 0.3),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  ClipOval(child: Image.asset('assets/flags/in.png', width: 24, height: 24, fit: BoxFit.cover)),
-                  const SizedBox(width: 8),
-                  const Text('INR', style: TextStyle(fontFamily: _font, fontSize: 14, fontWeight: FontWeight.w800, color: _navy)),
+                  _fieldLabel('You send', color: Colors.grey),
+                  const Spacer(),
                 ],
               ),
-            ),
-          ),
-          _buildRateDivider(),
-          _fieldLabel('Recipient gets'),
-          const SizedBox(height: 10),
-          _amountField(
-            controller: vm.recipientController,
-            onChanged: vm.onRecipientChanged,
-            leading: _currencyChip(child: _buildCurrencyDropdown()),
-          ),
-          if (vm.amountErrorMessage != null) ...[
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.red.withValues(alpha: 0.07),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      vm.amountErrorMessage!,
-                      style: const TextStyle(fontFamily: _font, fontSize: 12, color: Colors.redAccent, fontWeight: FontWeight.w600),
-                    ),
+              const SizedBox(height: 8),
+              _amountField(
+                controller: vm.senderController,
+                onChanged: vm.onSenderChanged,
+                textColor: const Color(0xFF0B1B3A),
+                hintColor: Colors.grey,
+                leading: _currencyChip(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ClipOval(child: Image.asset('assets/flags/in.png', width: 24, height: 24, fit: BoxFit.cover)),
+                      const SizedBox(width: 8),
+                      const Text('INR', style: TextStyle(fontFamily: _font, fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF0B1B3A))),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ],
-          // if (vm.nostroCharge > 0) ...[
-          //   const SizedBox(height: 14),
-          //   Container(
-          //     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          //     decoration: BoxDecoration(
-          //       color: Colors.orange.shade50,
-          //       borderRadius: BorderRadius.circular(14),
-          //       border: Border.all(color: Colors.orange.shade200),
-          //     ),
-          //     child: Row(
-          //       children: [
-          //         Icon(Icons.info_outline_rounded, color: Colors.orange.shade800, size: 18),
-          //         const SizedBox(width: 10),
-          //         Expanded(
-          //           child: Text(
-          //             'Nostro charges applicable: ₹${vm.nostroCharge.toStringAsFixed(2)}',
-          //             style: TextStyle(
-          //               fontFamily: _font,
-          //               fontSize: 12,
-          //               fontWeight: FontWeight.w700,
-          //               color: Colors.orange.shade900,
-          //             ),
-          //           ),
-          //         ),
-          //       ],
-          //     ),
-          //   ),
-          // ],
-          const SizedBox(height: 18),
-          vm.isPageLoading ? _shimmerBox(height: 74) : _buildExchangeRateBanner(),
-        ],
+              _buildRateDivider(),
+              _fieldLabel('Recipient gets', color: Colors.grey),
+              const SizedBox(height: 10),
+              _amountField(
+                controller: vm.recipientController,
+                onChanged: vm.onRecipientChanged,
+                textColor: const Color(0xFF0B1B3A),
+                hintColor: Colors.grey,
+                leading: _currencyChip(child: _buildCurrencyDropdown()),
+              ),
+              if (vm.amountErrorMessage != null) ...[
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.red.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.redAccent.withValues(alpha: 0.5)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          vm.amountErrorMessage!,
+                          style: const TextStyle(fontFamily: _font, fontSize: 12, color: Color(0xFF0B1B3A), fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 18),
+              vm.isPageLoading ? _shimmerBox(height: 74) : _buildExchangeRateBanner(),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  Widget _fieldLabel(String text) => Text(
+  Widget _fieldLabel(String text, {Color? color}) => Text(
     text,
-    style: TextStyle(fontFamily: _font, fontSize: 13, fontWeight: FontWeight.w700, color: Colors.grey.shade600),
+    style: TextStyle(fontFamily: _font, fontSize: 13, fontWeight: FontWeight.w700, color: color ?? Colors.grey.shade600),
   );
 
   Widget _currencyChip({required Widget child}) => Padding(
@@ -333,6 +321,8 @@ class _MoneyTransferScreenState extends ConsumerState<MoneyTransferScreen> {
     required TextEditingController controller,
     required ValueChanged<String> onChanged,
     required Widget leading,
+    Color textColor = _ink,
+    Color hintColor = Colors.grey,
   }) {
     if (vm.isPageLoading) return _shimmerBox(height: 70);
 
@@ -348,22 +338,22 @@ class _MoneyTransferScreenState extends ConsumerState<MoneyTransferScreen> {
         const SizedBox(height: 6),
         TextSelectionTheme(
           data: TextSelectionThemeData(
-            selectionColor: _navy.withValues(alpha: 0.3),
-            selectionHandleColor: _navy,
-            cursorColor: _navy,
+            selectionColor: _accent.withValues(alpha: 0.3),
+            selectionHandleColor: _accent,
+            cursorColor: _accent,
           ),
           child: TextFormField(
             controller: controller,
             keyboardType: TextInputType.number,
-            cursorColor: _navy,
-            cursorErrorColor: _navy,
+            cursorColor: _accent,
+            cursorErrorColor: _accent,
             onChanged: onChanged,
             textAlign: TextAlign.start,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: _font,
               fontSize: 24,
               fontWeight: FontWeight.w900,
-              color: _ink,
+              color: textColor,
               letterSpacing: -0.5,
             ),
             decoration: InputDecoration(
@@ -375,7 +365,7 @@ class _MoneyTransferScreenState extends ConsumerState<MoneyTransferScreen> {
                 fontFamily: _font,
                 fontSize: 20,
                 fontWeight: FontWeight.w900,
-                color: Colors.grey.shade300,
+                color: hintColor.withValues(alpha: 0.5),
               ),
               contentPadding: EdgeInsets.zero,
               border: InputBorder.none,
@@ -855,7 +845,7 @@ class _MoneyTransferScreenState extends ConsumerState<MoneyTransferScreen> {
           _Pressable(
             onTap: () => setState(() => _isExpanded = !_isExpanded),
             child: Container(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: _cream,
                 borderRadius: BorderRadius.only(
@@ -907,11 +897,13 @@ class _MoneyTransferScreenState extends ConsumerState<MoneyTransferScreen> {
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
               child: Column(
                 children: [
-                  _breakdownRow('Service fee', '₹${vm.serviceCharge.toStringAsFixed(2)}'),
+                  _breakdownRow('Service fee', '₹0.00'),
                   _dashedDivider(),
                   _breakdownRow('GST', '₹${vm.gstAmount.toStringAsFixed(2)}'),
                   _dashedDivider(),
                   _breakdownRow('TCS', '₹${vm.tcsAmount.toStringAsFixed(2)}'),
+                  _dashedDivider(),
+                  _breakdownRow('Bank Charges', '₹${vm.serviceCharge.toStringAsFixed(2)}'),
                   // if (vm.nostroCharge > 0) ...[
                   //   _dashedDivider(),
                   //   _breakdownRow('Nostro charges', '₹${vm.nostroCharge.toStringAsFixed(2)}'),
@@ -952,8 +944,8 @@ class _MoneyTransferScreenState extends ConsumerState<MoneyTransferScreen> {
         opacity: enabled || vm.isLoading ? 1 : 0.45,
         child: Container(
           width: double.infinity,
-          height: 60,
-          padding: const EdgeInsets.fromLTRB(26, 0, 8, 0),
+          height: 52,
+          padding: const EdgeInsets.fromLTRB(22, 0, 6, 0),
           decoration: BoxDecoration(
             color: _navy,
             borderRadius: BorderRadius.circular(30),
@@ -985,6 +977,8 @@ class _MoneyTransferScreenState extends ConsumerState<MoneyTransferScreen> {
       ),
     );
   }
+
+
 
   // ---------------------------------------------------------------------------
   // FOOTER
@@ -1062,8 +1056,8 @@ class _MoneyTransferScreenState extends ConsumerState<MoneyTransferScreen> {
   // ACTIONS (logic unchanged)
   // ---------------------------------------------------------------------------
   void _handleSendPressed() {
-    if (vm.senderAmount < 5000) {
-      AppSnackbar.show(context, 'Minimum send amount is ₹5,000 INR', success: false);
+    if (vm.senderAmount < 10000) {
+      AppSnackbar.show(context, 'Minimum send amount is ₹10,000 INR', success: false);
       return;
     }
     if (!vm.hasSenderDetails || !vm.hasKycDocuments) {
@@ -1140,6 +1134,29 @@ class _MoneyTransferScreenState extends ConsumerState<MoneyTransferScreen> {
   Future<void> _onContinuePressed() async {
     try {
       final result = await vm.continueTransfer();
+      if (!mounted) return;
+
+      if (result['step_no'] != null && result['step_no'] != 400) {
+        final stepNo = int.parse(result['step_no'].toString());
+        final userId = vm.currentUser.userId;
+        final email = vm.currentUser.email;
+
+        AppSnackbar.show(context, result['message']?.toString() ?? 'Please complete your KYC verification', success: false);
+        await Future.delayed(const Duration(milliseconds: 1000));
+        if (!mounted) return;
+
+        if (stepNo == 100) {
+          Navigator.pushNamed(context, '/identity-verification', arguments: {'user_id': userId, 'email': email, 'service': 'money_transfer'});
+        } else if (stepNo == 200) {
+          Navigator.pushNamed(context, '/sender-details', arguments: {'user_id': userId, 'email': email, 'service': 'money_transfer'});
+        } else if (stepNo == 300) {
+          Navigator.pushNamed(context, '/upload-documents', arguments: {'user_id': userId, 'email': email});
+        } else {
+          Navigator.pushNamed(context, '/identity-verification', arguments: {'user_id': userId, 'email': email, 'service': 'money_transfer'});
+        }
+        return;
+      }
+
       final decoded = result['response'];
       final apiKey = result['apiKey'];
 
@@ -1225,3 +1242,4 @@ class _PressableState extends State<_Pressable> {
     );
   }
 }
+

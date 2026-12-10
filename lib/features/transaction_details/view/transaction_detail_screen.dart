@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart';
 import 'package:payfxglobal/widgets/app_snackbar.dart';
 import 'package:payfxglobal/utils/app_theme.dart';
@@ -124,34 +125,13 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _FadeSlide(index: i++, child: _buildStatusCard()),
+                _FadeSlide(index: i++, child: _buildStageTrackerCard()),
                 const SizedBox(height: 24),
-                _FadeSlide(index: i++, child: _buildTransactionSummary()),
+                _FadeSlide(index: i++, child: _buildHeroHighlightCard()),
                 const SizedBox(height: 24),
-                _FadeSlide(index: i++, child: _buildDetailSection(
-                  title: 'Sender Details',
-                  icon: Icons.person_rounded,
-                  children: [
-                    _infoTile('Name', vm.sender['name'] ?? '-'),
-                    _infoTile('Account Number', vm.sender['account_number'] ?? '-'),
-                  ],
-                )),
-                const SizedBox(height: 20),
-                _FadeSlide(index: i++, child: _buildDetailSection(
-                  title: 'Beneficiary Details',
-                  icon: Icons.account_balance_rounded,
-                  children: [
-                    _infoTile('Beneficiary Name', vm.receiver['name'] ?? '-'),
-                    _infoTile('Bank Name', vm.receiver['bank_name'] ?? '-'),
-                    _infoTile('Account Number', vm.receiver['account_number'] ?? '-'),
-                    if ((vm.receiver['swift_code']?.toString() ?? '').isNotEmpty)
-                      _infoTile('SWIFT Code', vm.receiver['swift_code'].toString()),
-                    if ((vm.receiver['iban']?.toString() ?? '').isNotEmpty)
-                      _infoTile('IBAN', vm.receiver['iban'].toString()),
-                    if ((vm.receiver['country']?.toString() ?? '').isNotEmpty)
-                      _infoTile('Country', vm.receiver['country'].toString()),
-                  ],
-                )),
+                _FadeSlide(index: i++, child: _buildTransactionDetailsSection()),
+                const SizedBox(height: 24),
+                _FadeSlide(index: i++, child: _buildBeneficiaryCard()),
                 const SizedBox(height: 24),
                 
                 if (vm.existingUtr != null)
@@ -162,7 +142,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                 if (vm.showOnlinePaymentButton)
                   _FadeSlide(index: i++, child: _buildOnlinePaymentSection()),
                 
-                if (vm.isOffline && vm.existingUtr == null) ...[
+                if (vm.isOffline && vm.isPending && vm.existingUtr == null) ...[
                    const SizedBox(height: 24),
                    _FadeSlide(index: i++, child: _buildOfflineInstructions()),
                 ],
@@ -195,56 +175,337 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
     );
   }
 
-  Widget _buildStatusCard() {
+  Widget _buildStageTrackerCard() {
+    final bool isTerminalError = vm.isFailed || vm.isCancelled || vm.isRefunded;
+
+    final List<(String, String, IconData)> steps = vm.isOffline
+        ? [
+            ('Waiting for Payment', 'Transfer initiated, awaiting funds/UTR', Icons.schedule_rounded),
+            ('Verifying Payment', 'UTR uploaded, verifying bank proof', Icons.verified_user_rounded),
+            ('Processing', 'Funds verified, converting & preparing payout', Icons.sync_rounded),
+            ('Payment Confirmed', 'Offline UTR submitted & confirmed', Icons.verified_rounded),
+            ('Completed', 'Funds credited to recipient account', Icons.check_circle_rounded),
+          ]
+        : [
+            ('Waiting for Payment', 'Transfer initiated, awaiting online payment', Icons.schedule_rounded),
+            ('Processing', 'Payment received, converting & preparing payout', Icons.sync_rounded),
+            ('Payment Confirmed', 'Online payment completed & confirmed', Icons.verified_rounded),
+            ('Completed', 'Funds credited to recipient account', Icons.check_circle_rounded),
+          ];
+
+    int currentStep = 0;
+    if (isTerminalError) {
+      currentStep = 0;
+    } else if (vm.isSuccess) {
+      // Fill up to "Payment Confirmed"; keep "Completed" unfilled until payout API is integrated
+      currentStep = steps.length - 2;
+    } else if (vm.isOffline) {
+      if (vm.isProcessing) {
+        currentStep = 2;
+      } else if (vm.existingUtr != null) {
+        currentStep = 3;
+      } else {
+        currentStep = 0;
+      }
+    } else {
+      if (vm.isProcessing) {
+        currentStep = 1;
+      } else {
+        currentStep = 0;
+      }
+    }
+
+    final double progressValue = isTerminalError
+        ? 1.0
+        : (currentStep + 1) / steps.length;
+    final Color progressColor = isTerminalError ? vm.statusColor : _navy;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [BoxShadow(color: _navy.withValues(alpha: 0.06), blurRadius: 16, offset: const Offset(0, 8))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+
+          Text(
+            'Transfer Stage Tracker',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontFamily: _font, fontSize: 16, fontWeight: FontWeight.w900, color: _ink),
+                  ),
+              const SizedBox(height: 10),
+
+          GestureDetector(
+            onTap: () => _showPaymentStatusModal(context),
+            child:   const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Click here to view status',
+                style: TextStyle(fontFamily: _font, fontSize: 11, fontWeight: FontWeight.w800, color: _navy),
+              ),
+              SizedBox(width: 4),
+              Icon(Icons.arrow_forward_ios_rounded, size: 10, color: _navy),
+            ],
+          ),
+          ),
+
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: progressValue,
+              minHeight: 7,
+              backgroundColor: Colors.grey.shade200,
+              valueColor: AlwaysStoppedAnimation<Color>(progressColor),
+            ),
+          ),
+          if (isTerminalError) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: vm.statusColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                'Status: ${vm.statusLabel}',
+                style: TextStyle(
+                  fontFamily: _font,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: vm.statusColor,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 18),
+          Column(
+            children: List.generate(steps.length, (index) {
+              final isPassed = index < currentStep;
+              final isCurrent = index == currentStep;
+              final textColor = isPassed || isCurrent ? _ink : Colors.grey.shade400;
+
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Column(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: isPassed || isCurrent ? _navy : Colors.grey.shade100,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isCurrent ? _accent : Colors.transparent,
+                            width: 2.5,
+                          ),
+                        ),
+                        child: Icon(
+                          steps[index].$3,
+                          size: 16,
+                          color: isPassed || isCurrent ? Colors.white : Colors.grey.shade400,
+                        ),
+                      ),
+                      if (index < steps.length - 1)
+                        Container(
+                          width: 2,
+                          height: 32,
+                          color: index < currentStep ? _navy : Colors.grey.shade200,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            steps[index].$1,
+                            style: TextStyle(
+                              fontFamily: _font,
+                              fontSize: 13.5,
+                              fontWeight: isCurrent || isPassed ? FontWeight.w800 : FontWeight.w600,
+                              color: textColor,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            steps[index].$2,
+                            style: TextStyle(
+                              fontFamily: _font,
+                              fontSize: 11,
+                              color: Colors.grey.shade600,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          if (index < steps.length - 1) const SizedBox(height: 12),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showPaymentStatusModal(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Payment Status Details', style: TextStyle(fontFamily: _font, fontSize: 18, fontWeight: FontWeight.w900, color: _ink)),
+                IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.pop(ctx)),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text('Current Status: ${vm.statusLabel}', style: TextStyle(fontFamily: _font, fontSize: 14, fontWeight: FontWeight.w800, color: vm.statusColor)),
+            const SizedBox(height: 8),
+            const Text(
+              'Your remittance is monitored in real-time. Once compliance verification and UTR checks are complete, funds are securely disbursed to the beneficiary account.',
+              style: TextStyle(fontFamily: _font, fontSize: 12.5, color: Colors.grey, height: 1.4),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _navy,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                ),
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Close', style: TextStyle(fontFamily: _font, color: Colors.white, fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeroHighlightCard() {
+    final utr = vm.existingUtr ?? vm.txData['utr_number']?.toString() ?? 'Pending / Not Assigned';
+    final paymentMode = vm.paymentType.isNotEmpty ? vm.paymentType.toUpperCase() : 'OFFLINE';
+    final dateStr = vm.transactionCreatedAt != null
+        ? DateFormat('dd MMM yyyy, hh:mm a').format(vm.transactionCreatedAt!)
+        : (vm.date.isNotEmpty ? vm.date : '—');
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(28),
-        boxShadow: [BoxShadow(color: _navy.withOpacity(0.06), blurRadius: 16, offset: const Offset(0, 8))],
+        border: Border.all(color: AppTheme.PrimaryColor),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: vm.statusColor.withOpacity(0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              vm.isSuccess ? Icons.check_circle_rounded : vm.isFailed ? Icons.cancel_rounded : Icons.schedule_rounded,
-              color: vm.statusColor,
-              size: 36,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            vm.statusLabel,
-            style: TextStyle(fontFamily: _font, color: vm.statusColor, fontWeight: FontWeight.w800, fontSize: 24, letterSpacing: -0.5),
-          ),
-          const SizedBox(height: 8),
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Ref: ${vm.referenceNumber}',
-                style: TextStyle(fontFamily: _font, color: Colors.grey.shade500, fontSize: 13, fontWeight: FontWeight.w600),
-              ),
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 10),
-                width: 4,
-                height: 4,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.grey.shade300),
+              const Text(
+                'Transfer Overview',
+                style: TextStyle(fontFamily: _font, color:_navy, fontSize: 13, fontWeight: FontWeight.w700),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: _navy.withOpacity(0.08), borderRadius: BorderRadius.circular(20)),
-                child: Text(
-                  vm.paymentType.toUpperCase(),
-                  style: const TextStyle(fontFamily: _font, color: _navy, fontWeight: FontWeight.w800, fontSize: 10),
+                decoration: BoxDecoration(
+                  color: _accent,
+                  borderRadius: BorderRadius.circular(12),
                 ),
+                child: Text(
+                  paymentMode,
+                  style: const TextStyle(fontFamily: _font, color: _ink, fontSize: 10, fontWeight: FontWeight.w900),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('You sent', style: TextStyle(fontFamily: _font, color: _navy, fontSize: 11, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 4),
+                  Text(
+                    '₹${vm.sendAmount.toStringAsFixed(2)} ${vm.sendCurrency}',
+                    style: const TextStyle(fontFamily: _font, color: AppTheme.TextColor, fontSize: 18, fontWeight: FontWeight.w900),
+                  ),
+                ],
+              ),
+              Container(width: 1, height: 35, color: _navy),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('${vm.recipientCurrency} gets', style: const TextStyle(fontFamily: _font, color: _navy, fontSize: 11, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${vm.recipientCurrency} ${vm.recipientAmount.toStringAsFixed(2)}',
+                    style: const TextStyle(fontFamily: _font, color: AppTheme.TextColor, fontSize: 18, fontWeight: FontWeight.w900),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Divider(color: Colors.white24, height: 1),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('UTR NUMBER', style: TextStyle(fontFamily: _font, color: _navy, fontSize: 10, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    Text(
+                      utr,
+                      style: const TextStyle(fontFamily: _font, color: AppTheme.TextColor, fontSize: 13, fontWeight: FontWeight.w800),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text('DATE', style: TextStyle(fontFamily: _font, color: _navy, fontSize: 10, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 2),
+                  Text(
+                    dateStr,
+                    style: const TextStyle(fontFamily: _font, color: AppTheme.TextColor, fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ],
               ),
             ],
           ),
@@ -253,12 +514,21 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
     );
   }
 
-  Widget _buildTransactionSummary() {
+  Widget _buildTransactionDetailsSection() {
+    final utr = vm.existingUtr ?? vm.txData['utr_number']?.toString() ?? 'N/A';
+    final dateStr = vm.transactionCreatedAt != null
+        ? DateFormat('dd MMM yyyy, hh:mm a').format(vm.transactionCreatedAt!)
+        : (vm.date.isNotEmpty ? vm.date : '—');
+    final payerName = vm.sender['name']?.toString() ?? '—';
+    final exchangeRateStr = vm.exchangeRate > 0
+        ? '1 ${vm.sendCurrency} = ${vm.exchangeRate.toStringAsFixed(4)} ${vm.recipientCurrency}'
+        : '—';
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [BoxShadow(color: _navy.withOpacity(0.05), blurRadius: 14, offset: const Offset(0, 6))],
+        boxShadow: [BoxShadow(color: _navy.withValues(alpha: 0.05), blurRadius: 14, offset: const Offset(0, 6))],
       ),
       child: Column(
         children: [
@@ -269,9 +539,9 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
             ),
             child: const Row(
               children: [
-                Icon(Icons.summarize_rounded, color: _navy, size: 20),
+                Icon(Icons.receipt_long_rounded, color: _navy, size: 20),
                 SizedBox(width: 10),
-                Text('Transaction Summary', style: TextStyle(fontFamily: _font, fontSize: 16, fontWeight: FontWeight.w800, color: _ink)),
+                Text('Transaction Details', style: TextStyle(fontFamily: _font, fontSize: 16, fontWeight: FontWeight.w800, color: _ink)),
               ],
             ),
           ),
@@ -279,15 +549,21 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
             padding: const EdgeInsets.all(20),
             child: Column(
               children: [
+                _summaryRow('Reference number', vm.referenceNumber),
+                const SizedBox(height: 12),
+                _summaryRow('Date & time', dateStr),
+                const SizedBox(height: 12),
+                _summaryRow('Payer name', payerName),
+                const SizedBox(height: 12),
+                _summaryRow('Amount sent', '₹${vm.sendAmount.toStringAsFixed(2)} ${vm.sendCurrency}'),
+                const SizedBox(height: 12),
+                _summaryRow('Exchange rate', exchangeRateStr),
+                const SizedBox(height: 12),
                 _summaryRow('Recipient gets', '${vm.recipientCurrency} ${vm.recipientAmount.toStringAsFixed(2)}'),
                 const SizedBox(height: 12),
-                _summaryRow('Exchange rate', vm.exchangeRate > 0 ? vm.exchangeRate.toStringAsFixed(4) : '—'),
+                _summaryRow('Payment method', vm.paymentType.toUpperCase()),
                 const SizedBox(height: 12),
-                _summaryRow('Service fee', '₹${vm.serviceFee.toStringAsFixed(2)}'),
-                const SizedBox(height: 12),
-                _summaryRow('GST', '₹${vm.gstAmount.toStringAsFixed(2)}'),
-                const SizedBox(height: 12),
-                _summaryRow('TCS', '₹${vm.tcsAmount.toStringAsFixed(2)}'),
+                _summaryRow('UTR number', utr),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
                   child: Divider(height: 1, color: _bg, thickness: 2),
@@ -306,7 +582,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(label, style: TextStyle(fontFamily: _font, fontSize: 14, fontWeight: isBold ? FontWeight.w800 : FontWeight.w600, color: isBold ? _ink : Colors.grey.shade600)),
-        Text(value, style: TextStyle(fontFamily: _font, fontSize: 15, fontWeight: FontWeight.w800, color: isBold ? _navy : _ink)),
+        Text(value, style: TextStyle(fontFamily: _font, fontSize: 14, fontWeight: FontWeight.w800, color: isBold ? _navy : _ink)),
       ],
     );
   }
@@ -518,6 +794,65 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
           Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 22),
           SizedBox(width: 12),
           Text('48-HOUR WINDOW EXPIRED', style: TextStyle(fontFamily: _font, fontSize: 13, fontWeight: FontWeight.w900, color: Colors.redAccent)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBeneficiaryCard() {
+    final name = vm.receiver['name']?.toString().trim() ?? '-';
+    final bank = vm.receiver['bank_name']?.toString().trim() ?? '';
+    final account = vm.receiver['account_number']?.toString().trim() ?? '';
+    final country = vm.receiver['country']?.toString().trim() ?? '';
+    final subtitleParts = [
+      if (bank.isNotEmpty) bank,
+      if (account.isNotEmpty) 'A/C $account',
+      if (country.isNotEmpty) country,
+    ];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [BoxShadow(color: _navy.withValues(alpha: 0.05), blurRadius: 14, offset: const Offset(0, 4))],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: _navy.withValues(alpha: 0.08),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.account_balance_rounded, color: _navy, size: 22),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Beneficiary',
+                  style: TextStyle(fontFamily: _font, fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.grey.shade600),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  name,
+                  style: const TextStyle(fontFamily: _font, fontSize: 16, fontWeight: FontWeight.w900, color: _ink),
+                ),
+                if (subtitleParts.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitleParts.join(' • '),
+                    style: TextStyle(fontFamily: _font, fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.grey.shade700),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );

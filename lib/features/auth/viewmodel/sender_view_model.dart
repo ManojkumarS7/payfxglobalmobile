@@ -18,8 +18,11 @@ class SenderDetailsViewModel extends ChangeNotifier {
   final cityController = TextEditingController();
   final postalController = TextEditingController();
   final mobileController = TextEditingController();
+  final aadhaarController = TextEditingController();
 
   String fullPhoneNumber = '';
+  String? manualPan;
+  bool get isManualEntry => manualPan != null && manualPan!.isNotEmpty;
 
   List<Map<String, dynamic>> states = [];
   int? selectedStateId;
@@ -41,6 +44,7 @@ class SenderDetailsViewModel extends ChangeNotifier {
       cityController,
       postalController,
       mobileController,
+      aadhaarController,
     ]) {
       controller.addListener(validateForm);
     }
@@ -64,6 +68,16 @@ class SenderDetailsViewModel extends ChangeNotifier {
     }
 
     dobController.text = args['dob'] ?? '';
+    manualPan = (args['pan'] ?? '').toString().trim();
+    final aadhaarArg = (args['aadhaar'] ?? '').toString().trim();
+    if (aadhaarArg.isNotEmpty) {
+      aadhaarController.text = aadhaarArg;
+    }
+    final mobileArg = (args['mobile'] ?? args['phone'] ?? '').toString().trim();
+    if (mobileArg.isNotEmpty) {
+      mobileController.text = mobileArg;
+      fullPhoneNumber = mobileArg;
+    }
 
     final address = args['address'] is Map ? args['address'] : {};
 
@@ -91,11 +105,17 @@ class SenderDetailsViewModel extends ChangeNotifier {
       final panState = args?['address']?['state'];
 
       if (panState != null && panState.toString().isNotEmpty) {
-        final filtered = states.where(
-              (s) =>
-          s['name'].toString().toLowerCase() ==
-              panState.toString().toLowerCase(),
+        final stateStr = panState.toString().toLowerCase().trim();
+        var filtered = states.where(
+          (s) => s['name'].toString().toLowerCase().trim() == stateStr,
         );
+
+        if (filtered.isEmpty) {
+          filtered = states.where(
+            (s) => s['name'].toString().toLowerCase().contains(stateStr) ||
+                   stateStr.contains(s['name'].toString().toLowerCase()),
+          );
+        }
 
         if (filtered.isNotEmpty) {
           selectedStateId = filtered.first['id'];
@@ -143,6 +163,9 @@ class SenderDetailsViewModel extends ChangeNotifier {
     final mobile = mobileController.text.trim();
     final isMobileValid = RegExp(r'^[6-9]\d{9}$').hasMatch(mobile);
 
+    final aadhaar = aadhaarController.text.trim().replaceAll(' ', '');
+    final isAadhaarValid = !isManualEntry || (aadhaar.length == 12 && int.tryParse(aadhaar) != null);
+
     isButtonEnabled =
         firstNameController.text.trim().isNotEmpty &&
             lastNameController.text.trim().isNotEmpty &&
@@ -151,6 +174,7 @@ class SenderDetailsViewModel extends ChangeNotifier {
             cityController.text.trim().isNotEmpty &&
             postalController.text.trim().isNotEmpty &&
             isMobileValid &&
+            isAadhaarValid &&
             selectedStateId != null &&
             resided180Days == 1;
 
@@ -184,6 +208,8 @@ class SenderDetailsViewModel extends ChangeNotifier {
         stateId: selectedStateId!,
         resident180Days: resided180Days!,
         gender: gender!,
+        panNumber: manualPan,
+        aadhaarNumber: isManualEntry ? aadhaarController.text.trim() : null,
       );
 
       final success = result['success'] == true || result['status'] == 'success';
@@ -252,6 +278,7 @@ class SenderDetailsViewModel extends ChangeNotifier {
     cityController.dispose();
     postalController.dispose();
     mobileController.dispose();
+    aadhaarController.dispose();
     super.dispose();
   }
 }

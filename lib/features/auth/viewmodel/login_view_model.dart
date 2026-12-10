@@ -46,6 +46,7 @@ class LoginViewModel extends ChangeNotifier {
         fcmToken: fcmToken ?? '',
       );
 
+      print(result);
       final success = result['success'] == true || result['status'] == 'success';
       if (!success) {
         final message = result['message']?.toString() ?? 'Login failed';

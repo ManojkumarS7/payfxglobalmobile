@@ -18,7 +18,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # of the product and file versions while build-number is used as the build suffix.
 
 
-version: 1.0.56+99
+version: 1.0.63+114
 
 environment:
   sdk: ^3.8.1
@@ -29,6 +29,7 @@ environment:
 # dependencies can be manually updated by changing the version numbers below to
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
+
 
 dependencies:
   flutter:
@@ -157,6 +158,10 @@ flutter:
     - assets/images/introedu.png
     - assets/images/introgic.png
     - assets/images/no_internet.png
+    - assets/images/festival_offer.png
+    - assets/images/img.png
+    - assets/images/img_1.png
+    - assets/images/image2.png
     - assets/icons/search.png
     - assets/icons/apple.png
     - assets/icons/
@@ -167,6 +172,9 @@ flutter:
     - assets/icons/rupay-logo-icon.png
     - assets/icons/visa-icon.png
     - assets/animations/
+    - assets/images/mtoffer.png
+    - assets/images/mtfestivalbg.png
+    - assets/images/new_festival.png
 
 
 

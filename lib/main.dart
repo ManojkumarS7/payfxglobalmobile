@@ -64,11 +64,6 @@ Future<void> main() async {
   SessionManager().initialize();
   await NotificationService.initialize();
 
-  // Preload Lottie animation in background for instant playback on welcome screen
-  try {
-    AssetLottie('assets/animations/global_remittance.json').load();
-  } catch (_) {}
-
   runApp(
     const ProviderScope(
       child: PayFXGlobal(),

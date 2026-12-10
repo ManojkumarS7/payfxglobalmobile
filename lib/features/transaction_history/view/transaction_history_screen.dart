@@ -27,7 +27,6 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
   static const Color _navy = AppTheme.PrimaryColor;
   static const Color _ink = Color(0xFF0B1B3A);
   static const Color _accent = Color(0xFFFFC72C);
-  static const Color _bg = Color(0xFFF5F7FB);
   static const String _font = 'Satoshi';
 
   static const Color _successColor = Color(0xFF10B981);
@@ -49,19 +48,6 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
     super.dispose();
   }
 
-  Color _colorForFilter(String label) {
-    switch (label) {
-      case 'Success':
-        return _successColor;
-      case 'Pending':
-        return _pendingColor;
-      case 'Failed':
-        return _failedColor;
-      default:
-        return _navy;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -75,34 +61,12 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
         }
 
         return Scaffold(
-          backgroundColor: _bg,
-          appBar: AppBar(
-            backgroundColor: _bg,
-            elevation: 0,
-            centerTitle: false,
-            automaticallyImplyLeading: false,
-            title: const Text(
-              'Transactions',
-              style: TextStyle(
-                fontFamily: _font,
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
-                color: _ink,
-                letterSpacing: -0.5,
-              ),
-            ),
-            actions: [
-              IconButton(
-                onPressed: () => vm.fetchTransactions(userId: widget.userId),
-                icon: const Icon(Icons.refresh_rounded, color: _navy),
-              ),
-              const SizedBox(width: 8),
-            ],
-          ),
+          backgroundColor: Colors.white,
+
           body: AnnotatedRegion<SystemUiOverlayStyle>(
             value: SystemUiOverlayStyle.dark,
             child: SafeArea(
-              top: false,
+              top: true,
               child: RefreshIndicator(
                 color: _accent,
                 onRefresh: () => vm.fetchTransactions(userId: widget.userId),
@@ -111,14 +75,14 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                   slivers: [
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                         child: Column(
                           children: [
                             _FadeSlide(index: 0, child: _buildSearchBar()),
                             const SizedBox(height: 16),
-                            _FadeSlide(index: 1, child: _buildFilterSegmentedControl()),
+                            _FadeSlide(index: 1, child: _buildReferenceFiltersRow()),
                             const SizedBox(height: 16),
-                            _FadeSlide(index: 2, child: _buildSummaryStats()),
+                            // _FadeSlide(index: 2, child: _buildSummaryStats()),
                             const SizedBox(height: 8),
                           ],
                         ),
@@ -162,7 +126,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
-          BoxShadow(color: _navy.withOpacity(0.04), blurRadius: 12, offset: const Offset(0, 4)),
+          BoxShadow(color: _navy.withValues(alpha: 0.04), blurRadius: 12, offset: const Offset(0, 4)),
         ],
       ),
 
@@ -178,7 +142,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
         onChanged: vm.updateSearchQuery,
         decoration: InputDecoration(
           border: InputBorder.none,
-          hintText: 'Search recipients...',
+          hintText: 'Search Transactions',
           hintStyle: TextStyle(fontFamily: _font, color: Colors.grey[400], fontSize: 14, fontWeight: FontWeight.w500),
           prefixIcon: Icon(Icons.search_rounded, color: Colors.grey[400], size: 22),
           contentPadding: const EdgeInsets.symmetric(vertical: 15),
@@ -189,114 +153,203 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
     );
   }
 
-  Widget _buildFilterSegmentedControl() {
-    final filters = vm.filters;
-    final selectedIndex = filters.indexOf(vm.selectedFilter);
+  Widget _buildReferenceFiltersRow() {
+    return Row(
+      children: [
+        _Pressable(
+          onTap: _showMonthPickerSheet,
+          child: _buildDropdownChip(vm.selectedMonth ?? 'Month', Icons.keyboard_arrow_down_rounded),
+        ),
+        const Spacer(),
+        _Pressable(
+          onTap: _showCategoryPickerSheet,
+          child: _buildDropdownChip(vm.selectedCategory ?? 'Categories', Icons.keyboard_arrow_down_rounded),
+        ),
+        const Spacer(),
+        _Pressable(
+          onTap: _showAdvancedFiltersSheet,
+          child: _buildDropdownChip('Filters', Icons.keyboard_arrow_down_rounded),
+        ),
+      ],
+    );
+  }
 
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(color: _navy.withOpacity(0.04), blurRadius: 12, offset: const Offset(0, 4)),
-        ],
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final segmentWidth = constraints.maxWidth / filters.length;
-          return Stack(
-            children: [
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeOutCubic,
-                left: segmentWidth * selectedIndex,
-                width: segmentWidth,
-                top: 0,
-                bottom: 0,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: _colorForFilter(vm.selectedFilter).withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
+  void _showMonthPickerSheet() {
+    final months = ['All Months', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Select Month', style: TextStyle(fontFamily: _font, fontSize: 18, fontWeight: FontWeight.w900, color: _ink)),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 300,
+              child: ListView.builder(
+                itemCount: months.length,
+                itemBuilder: (context, index) {
+                  final m = months[index];
+                  final isSelected = (vm.selectedMonth ?? 'All Months') == m;
+                  return ListTile(
+                    title: Text(m, style: TextStyle(fontFamily: _font, fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600, color: isSelected ? _navy : _ink)),
+                    trailing: isSelected ? const Icon(Icons.check_rounded, color: _navy) : null,
+                    onTap: () {
+                      vm.updateMonth(m);
+                      Navigator.pop(context);
+                    },
+                  );
+                },
               ),
-              Row(
-                children: filters.map((label) {
-                  final isSelected = vm.selectedFilter == label;
-                  final color = _colorForFilter(label);
-                  return Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => vm.updateFilter(label),
-                      child: Center(
-                        child: Text(
-                          label,
-                          style: TextStyle(
-                            fontFamily: _font,
-                            color: isSelected ? color : Colors.grey[500],
-                            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showCategoryPickerSheet() {
+    final categories = ['All Categories', 'Online', 'Offline'];
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Select Category', style: TextStyle(fontFamily: _font, fontSize: 18, fontWeight: FontWeight.w900, color: _ink)),
+            const SizedBox(height: 16),
+            ...categories.map((cat) {
+              final isSelected = (vm.selectedCategory ?? 'All Categories') == cat;
+              return ListTile(
+                title: Text(cat, style: TextStyle(fontFamily: _font, fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600, color: isSelected ? _navy : _ink)),
+                trailing: isSelected ? const Icon(Icons.check_rounded, color: _navy) : null,
+                onTap: () {
+                  vm.updateCategory(cat);
+                  Navigator.pop(context);
+                },
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showAdvancedFiltersSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) => Container(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Filter Transactions', style: TextStyle(fontFamily: _font, fontSize: 18, fontWeight: FontWeight.w900, color: _ink)),
+              const SizedBox(height: 16),
+              const Text('Payment Status', style: TextStyle(fontFamily: _font, fontSize: 14, fontWeight: FontWeight.w800, color: Colors.grey)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: ['All', 'Success', 'Pending', 'Failed'].map((status) {
+                  final isSelected = vm.selectedStatus == status;
+                  return ChoiceChip(
+                    label: Text(status),
+                    selected: isSelected,
+                    selectedColor: _navy.withValues(alpha: 0.2),
+                    labelStyle: TextStyle(color: isSelected ? _navy : _ink, fontWeight: FontWeight.w700),
+                    onSelected: (selected) {
+                      vm.updateStatus(status);
+                      setModalState(() {});
+                    },
                   );
                 }).toList(),
               ),
+              const SizedBox(height: 16),
+              const Text('Payment Mode', style: TextStyle(fontFamily: _font, fontSize: 14, fontWeight: FontWeight.w800, color: Colors.grey)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: ['All', 'Online', 'Offline'].map((mode) {
+                  final isSelected = vm.selectedMode == mode;
+                  return ChoiceChip(
+                    label: Text(mode),
+                    selected: isSelected,
+                    selectedColor: _navy.withValues(alpha: 0.2),
+                    labelStyle: TextStyle(color: isSelected ? _navy : _ink, fontWeight: FontWeight.w700),
+                    onSelected: (selected) {
+                      vm.updateMode(mode);
+                      setModalState(() {});
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        vm.clearAllFilters();
+                        Navigator.pop(context);
+                      },
+                      child: const Text('Clear All',style: TextStyle(color: AppTheme.TextColor)),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(backgroundColor: _navy),
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Apply Filters', style: TextStyle(color: Colors.white)),
+                    ),
+                  ),
+                ],
+              ),
             ],
-          );
-        },
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildSummaryStats() {
+  Widget _buildDropdownChip(String label, IconData icon) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(color: _navy.withOpacity(0.05), blurRadius: 16, offset: const Offset(0, 6)),
-        ],
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.grey.shade200),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6, offset: const Offset(0, 2))],
       ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          _buildStatItem('Total', vm.filteredTransactions.length.toString(), _ink),
-          _buildStatDivider(),
-          _buildStatItem('Success', vm.successCount.toString(), _successColor),
-          _buildStatDivider(),
-          _buildStatItem('Pending', vm.pendingCount.toString(), _accent),
-          _buildStatDivider(),
-          _buildStatItem('Failed', vm.failedCount.toString(), _failedColor),
+          Text(label, style: const TextStyle(fontFamily: _font, fontSize: 13, fontWeight: FontWeight.w700, color: _ink)),
+          const SizedBox(width: 4),
+          Icon(icon, size: 18, color: Colors.grey.shade600),
         ],
       ),
     );
-  }
-
-  Widget _buildStatItem(String label, String value, Color color) {
-    return Expanded(
-      child: Column(
-        children: [
-          Text(value, style: TextStyle(fontFamily: _font, color: color, fontWeight: FontWeight.w800, fontSize: 18)),
-          const SizedBox(height: 4),
-          Text(label, style: TextStyle(fontFamily: _font, color: Colors.grey[500], fontSize: 11, fontWeight: FontWeight.w700)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatDivider() {
-    return Container(height: 24, width: 1.5, color: _bg);
   }
 
   Widget _buildTransactionCard(TransactionItem tx) {
     final status = tx.status.toLowerCase();
-    final isSuccess = status == 'success';
+    final isSuccess = status == 'success' || status == 'completed';
     final isFailed = status == 'settled' || status == 'failed';
-    final Color statusColor = isSuccess ? _successColor : isFailed ? _failedColor : _pendingColor;
+    final isPending = status.contains('pending');
+    final Color statusColor = isSuccess ? _successColor : (isFailed ? _failedColor : _pendingColor);
+    final String statusText = isSuccess ? 'Success' : (isFailed ? 'Failed' : (isPending ? 'Pending' : tx.status));
     
     // Check if we should navigate to choose payment method
     final bool isMissingPaymentMode = tx.paymentMode.isEmpty && (status.contains('pending') || status == 'pending');
@@ -304,12 +357,9 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
     return _Pressable(
       onTap: () {
         if (isMissingPaymentMode) {
-          // Pass the necessary data to ChoosePaymentMethodScreen
           final args = {
             ...tx.toJson(),
             'user_id': widget.userId,
-            // If the API had recipient_id we'd pass it here, 
-            // but the service seems to handle it by transaction_id if missing.
           };
           Navigator.pushNamed(context, '/choose-payment-method', arguments: args);
         } else {
@@ -320,95 +370,120 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.grey.shade100),
           boxShadow: [
-            BoxShadow(color: _navy.withOpacity(0.06), blurRadius: 16, offset: const Offset(0, 8)),
+            BoxShadow(color: _navy.withValues(alpha: 0.05), blurRadius: 14, offset: const Offset(0, 6)),
           ],
         ),
-        child: Column(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Container(
+            // Name Highlight Container (Avatar Circle) - Using Primary Color (_navy) for all
+            Builder(
+              builder: (_) {
+                final parts = tx.recipientName.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).take(2).toList();
+                final initials = parts.isNotEmpty
+                    ? parts.map((w) => w[0].toUpperCase()).join()
+                    : 'TX';
+                return Container(
                   width: 48,
                   height: 48,
-                  decoration: BoxDecoration(
-                    color: _bg,
-                    borderRadius: BorderRadius.circular(16),
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: _navy,
+                    shape: BoxShape.circle,
                   ),
-                  child: Center(
-                    child: Text(
-                      tx.recipientName.isNotEmpty ? tx.recipientName[0].toUpperCase() : '?',
-                      style: const TextStyle(fontFamily: _font, color: _navy, fontWeight: FontWeight.w800, fontSize: 18),
+                  child: Text(
+                    initials,
+                    style: const TextStyle(
+                      fontFamily: _font,
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
+                );
+              },
+            ),
+            const SizedBox(width: 14),
+            // Middle Info
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isSuccess
+                        ? 'Paid to'
+                        : (isPending
+                            ? 'Processing Transfer to'
+                            : (isFailed ? 'Attempted Payment to' : 'Transfer to')),
+                    style: const TextStyle(fontFamily: _font, color: _ink, fontWeight: FontWeight.w800, fontSize: 15),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    tx.recipientName,
+                    style: TextStyle(fontFamily: _font, color: Colors.grey.shade600, fontSize: 13, fontWeight: FontWeight.w600),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    DateFormat('dd MMM yyyy').format(tx.createdAt),
+                    style: TextStyle(fontFamily: _font, color: Colors.grey.shade500, fontSize: 12, fontWeight: FontWeight.w500),
+                  ),
+
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            // Right Side: Amount, Chevron, Status Pill
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${tx.currencySymbol} ${tx.recipientAmount.toStringAsFixed(0)}',
+                  style: const TextStyle(fontFamily: _font, color: _ink, fontWeight: FontWeight.w900, fontSize: 16),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 8),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: Colors.grey,
+                  size: 20,
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isSuccess ? const Color(0xFFE5F8E0) : (isFailed ? const Color(0xFFFEE2E2) : const Color(0xFFFFF1DB)),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        tx.recipientName,
-                        style: const TextStyle(fontFamily: _font, color: _ink, fontWeight: FontWeight.w800, fontSize: 15, height: 1.2),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        statusText,
+                        style: TextStyle(
+                          fontFamily: _font,
+                          color: statusColor,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        tx.bankName.isNotEmpty ? tx.bankName : 'Bank Transfer',
-                        style: TextStyle(fontFamily: _font, color: Colors.grey[600], fontSize: 12, fontWeight: FontWeight.w500),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      const SizedBox(width: 4),
+                      Icon(
+                        isSuccess ? Icons.check_rounded : (isFailed ? Icons.close_rounded : Icons.hourglass_top_rounded),
+                        color: statusColor,
+                        size: 12,
                       ),
                     ],
                   ),
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '${tx.currencySymbol}${tx.recipientAmount.toStringAsFixed(2)}',
-                      style: const TextStyle(fontFamily: _font, color: _ink, fontWeight: FontWeight.w800, fontSize: 16),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      DateFormat('dd MMM yyyy').format(tx.createdAt),
-                      style: TextStyle(fontFamily: _font, color: Colors.grey[400], fontSize: 11, fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Container(height: 1, color: _bg),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                _miniTag(label: 'STATUS', value: isFailed ? 'Failed' : tx.status, color: statusColor),
-                const SizedBox(width: 12),
-                if (isMissingPaymentMode)
-                  _miniTag(label: 'MODE', value: 'ONLINE / OFFLINE', color: _navy)
-                else
-                  _miniTag(label: 'MODE', value: tx.paymentMode.isNotEmpty ? tx.paymentMode : 'N/A', color: _navy),
-                const Spacer(),
-                _miniTag(label: 'REF', value: '#${tx.transactionId}', color: Colors.grey[500]!),
               ],
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _miniTag({required String label, required String value, required Color color}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: TextStyle(fontFamily: _font, color: Colors.grey[400], fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
-        const SizedBox(height: 4),
-        Text(value.toUpperCase(), style: TextStyle(fontFamily: _font, color: color, fontWeight: FontWeight.w800, fontSize: 12)),
-      ],
     );
   }
 
@@ -420,7 +495,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
           Container(
             width: 80,
             height: 80,
-            decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: _navy.withOpacity(0.05), blurRadius: 20)]),
+            decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: _navy.withValues(alpha: 0.05), blurRadius: 20)]),
             child: Icon(Icons.receipt_long_rounded, color: Colors.grey[300], size: 32),
           ),
           const SizedBox(height: 20),

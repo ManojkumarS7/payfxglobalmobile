@@ -36,7 +36,6 @@ class Currency {
     'DKK': 'dk',
     'NOK': 'no',
     'THB': 'th',
-    'CN Y': 'cn',
     'SAR': 'sau',
     'MYR': 'mal',
     'RUB': 'rus',
@@ -45,7 +44,11 @@ class Currency {
     'KWD' :'kwd',
     'CNY' : 'cny',
     'KES' : 'kes',
-    'OMR' : 'omr'
+    'OMR' : 'omr',
+    'LKR' : 'lkr',
+    'QAR' : 'qar',
+    'VND' : 'vnd',
+    'BHD' : 'bhd'
   };
 
   String get flagAsset {
